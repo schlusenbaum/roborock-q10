@@ -5,8 +5,22 @@ from homeassistant.components.vacuum import DATA_COMPONENT
 from homeassistant.const import EntityCategory
 from homeassistant.core import callback
 
-from . import DOMAIN, EVENT_MAP_UPDATED
-from .map_helpers import room_list
+from . import DOMAIN
+import asyncio
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from .runtime import runtime, SELECTED
+from .rooms import labels
+
+
+async def send(entity, method, *args, **kwargs):
+    device = runtime(entity.hass, entity._vacuum_entity_id)
+    if not device.online():
+        raise HomeAssistantError("Q10 offline")
+    try:
+        async with asyncio.timeout(12):
+            await method(*args, **kwargs)
+    except Exception as exc:
+        raise HomeAssistantError("Q10 setting failed") from exc
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -108,6 +122,7 @@ ALL_ROOMS = "all"
 class RoborockQ10WaterLevelSelect(SelectEntity):
 
     _attr_entity_category = EntityCategory.CONFIG
+    _attr_should_poll = False
     _attr_has_entity_name = True
     _attr_translation_key = "water_level"
     _attr_icon = "mdi:water"
@@ -175,7 +190,7 @@ class RoborockQ10WaterLevelSelect(SelectEntity):
     async def async_select_option(self, option):
         level = WATER_LEVELS[option]
 
-        await self._vacuum.coordinator.api.command.send(
+        await send(self, runtime(self.hass, self._vacuum_entity_id).api.command.send,
             B01_Q10_DP.WATER_LEVEL,
             params=level.code,
         )
@@ -187,6 +202,7 @@ class RoborockQ10WaterLevelSelect(SelectEntity):
 class RoborockQ10RoomSelect(SelectEntity):
     """Select a Q10 room for cleaning."""
 
+    _attr_should_poll = False
     _attr_has_entity_name = True
     _attr_translation_key = "clean_room"
     _attr_icon = "mdi:floor-plan"
@@ -218,12 +234,8 @@ class RoborockQ10RoomSelect(SelectEntity):
                 device_id=vacuum_entry.device_id,
             )
 
-        self.async_on_remove(
-            self.hass.bus.async_listen(
-                EVENT_MAP_UPDATED,
-                self._handle_map_updated,
-            )
-        )
+        for event in (DOMAIN + "_rooms_updated", SELECTED):
+            self.async_on_remove(self.hass.bus.async_listen(event, self._handle_map_updated))
 
     @callback
     def _handle_map_updated(self, event):
@@ -231,33 +243,30 @@ class RoborockQ10RoomSelect(SelectEntity):
             self.async_write_ha_state()
 
     @property
+    def _q10(self):
+        return runtime(self.hass, self._vacuum_entity_id)
+
+    @property
     def options(self):
-        vacuum = self._vacuum
-
-        if vacuum is None:
-            return [ALL_ROOMS]
-
-        rooms = room_list(
-            self.hass, self._vacuum_entity_id, vacuum.coordinator.api
-        )
-
-        return [ALL_ROOMS] + [room["name"] for room in rooms]
+        return [ALL_ROOMS, *labels(self._q10.room_pairs)] if self._q10.room_commands_allowed else []
 
     @property
     def current_option(self):
-        return self._attr_current_option
+        if getattr(self._q10.selection, "entire", False):
+            return ALL_ROOMS
+        selected = self._q10.selected
+        return selected[0] if len(selected) == 1 else None
 
     async def async_select_option(self, option):
+        self._q10.select(None)
         if option in (ALL_ROOMS, "Alle"):
-            self._attr_current_option = None
+            fields = {"all_rooms": True}
         else:
-            self._attr_current_option = option
-
-        self.hass.data.setdefault(DOMAIN, {}).setdefault(
-            "selected_rooms", {}
-        )[self._vacuum_entity_id] = self._attr_current_option
-
-        self.async_write_ha_state()
+            pairs = self._q10.room_pairs
+            if option not in labels(pairs):
+                raise ServiceValidationError("Unknown room")
+            fields = {"room_ids": labels(pairs)[option]}
+        self._q10.select(self._q10.validate(fields))
 
 
 class _Q10CleanModeRawListener:
@@ -276,6 +285,7 @@ class RoborockQ10CleanModeSelect(SelectEntity):
     """Select Q10 cleaning mode."""
 
     _attr_entity_category = EntityCategory.CONFIG
+    _attr_should_poll = False
     _attr_has_entity_name = True
     _attr_translation_key = "clean_mode"
     _attr_icon = "mdi:robot-vacuum"
@@ -320,20 +330,22 @@ class RoborockQ10CleanModeSelect(SelectEntity):
             self._raw_clean_mode_listener = _Q10CleanModeRawListener(
                 self._handle_raw_clean_mode
             )
-            api._updatable_traits.append(self._raw_clean_mode_listener)
+            self._traits = getattr(api, "_updatable_traits", None)
+            if not isinstance(self._traits, list):
+                return
+            self._traits.append(self._raw_clean_mode_listener)
             self.async_on_remove(self._remove_raw_clean_mode_listener)
 
     def _handle_raw_clean_mode(self, mode):
-        if mode in CLEAN_MODES.values():
+        if mode in CLEAN_MODES.values() and mode != self._raw_clean_mode:
             _LOGGER.debug("Q10 SELECT: raw CLEAN_MODE=%r", mode)
             self._raw_clean_mode = mode
             self.async_write_ha_state()
 
     def _remove_raw_clean_mode_listener(self):
-        vacuum = self._vacuum
         listener = self._raw_clean_mode_listener
-        if vacuum is not None and listener is not None:
-            traits = getattr(vacuum.coordinator.api, "_updatable_traits", [])
+        if listener is not None:
+            traits = self._traits
             if listener in traits:
                 traits.remove(listener)
         self._raw_clean_mode_listener = None
@@ -359,7 +371,7 @@ class RoborockQ10CleanModeSelect(SelectEntity):
     async def async_select_option(self, option):
         mode = CLEAN_MODES[option]
 
-        await self._vacuum.coordinator.api.command.send(
+        await send(self, runtime(self.hass, self._vacuum_entity_id).api.command.send,
             B01_Q10_DP.CLEAN_MODE,
             params=mode,
         )
@@ -371,6 +383,7 @@ class RoborockQ10FanLevelSelect(SelectEntity):
     """Select Q10 vacuum power."""
 
     _attr_entity_category = EntityCategory.CONFIG
+    _attr_should_poll = False
     _attr_has_entity_name = True
     _attr_translation_key = "fan_level"
     _attr_icon = "mdi:fan"
@@ -423,7 +436,7 @@ class RoborockQ10FanLevelSelect(SelectEntity):
 
     async def async_select_option(self, option):
         option = LEGACY_FAN_LEVELS.get(option, option)
-        await self._vacuum.coordinator.api.vacuum.set_fan_level(
+        await send(self, runtime(self.hass, self._vacuum_entity_id).api.vacuum.set_fan_level,
             FAN_LEVELS[option]
         )
         self.async_write_ha_state()
@@ -433,6 +446,7 @@ class RoborockQ10CleanLineSelect(SelectEntity):
     """Select Q10 cleaning route."""
 
     _attr_entity_category = EntityCategory.CONFIG
+    _attr_should_poll = False
     _attr_has_entity_name = True
     _attr_translation_key = "clean_line"
     _attr_icon = "mdi:route"
@@ -486,137 +500,67 @@ class RoborockQ10CleanLineSelect(SelectEntity):
         return None
 
     async def async_select_option(self, option):
-        await self._vacuum.coordinator.api.command.send(
+        await send(self, runtime(self.hass, self._vacuum_entity_id).api.command.send,
             B01_Q10_DP.COMMON,
             params={"78": CLEAN_LINES[option].code},
         )
         self.async_write_ha_state()
 
 
-class RoborockQ10MapRotationSelect(SelectEntity):
+class OrientationSelect(SelectEntity):
+    """Keep the original entity IDs and follow active floor changes."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_should_poll = False
+    _attr_has_entity_name = True
+
+    def __init__(self, hass, vacuum_entity_id, config_entry_id):
+        self.hass = hass
+        self._vacuum_entity_id = vacuum_entity_id
+        self._attr_unique_id = f"{vacuum_entity_id}_{self._attr_translation_key}"
+
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
-
         from homeassistant.helpers import entity_registry as er
 
         registry = er.async_get(self.hass)
         vacuum_entry = registry.async_get(self._vacuum_entity_id)
-
         if vacuum_entry and vacuum_entry.device_id:
-            registry.async_update_entity(
-                self.entity_id,
-                device_id=vacuum_entry.device_id,
-            )
+            registry.async_update_entity(self.entity_id, device_id=vacuum_entry.device_id)
+        self.async_on_remove(self.hass.bus.async_listen(DOMAIN + "_rooms_updated", self._changed))
 
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_has_entity_name = True
+    @callback
+    def _changed(self, event):
+        if event.data.get("entity_id") == self._vacuum_entity_id:
+            self.async_write_ha_state()
+
+    @property
+    def current_option(self):
+        value = runtime(self.hass, self._vacuum_entity_id).orientation[self.index]
+        return str(value) if not self.index else ("on" if value else "off")
+
+    async def async_select_option(self, option):
+        value = option == "on" if self.index else int(option)
+        runtime(self.hass, self._vacuum_entity_id).configure(self._attr_translation_key, value)
+        self.async_write_ha_state()
+
+
+class RoborockQ10MapRotationSelect(OrientationSelect):
+    index = 0
     _attr_translation_key = "map_rotation"
     _attr_icon = "mdi:rotate-right"
-
-    @property
-    def options(self):
-        return ["0", "90", "180", "270"]
-
-    def __init__(self, hass, vacuum_entity_id, config_entry_id):
-        self.hass = hass
-        self._vacuum_entity_id = vacuum_entity_id
-        self._config_entry_id = config_entry_id
-        self._attr_unique_id = f"{vacuum_entity_id}_map_rotation"
-
-    @property
-    def current_option(self):
-        entry = self.hass.config_entries.async_get_entry(self._config_entry_id)
-        return str(entry.options.get("map_rotation", 180)) if entry else "180"
-
-    async def async_select_option(self, option):
-        entry = self.hass.config_entries.async_get_entry(self._config_entry_id)
-        if entry:
-            self.hass.config_entries.async_update_entry(entry, options={**entry.options, "map_rotation": int(option)})
-            self.hass.bus.async_fire(EVENT_MAP_UPDATED, {"entity_id": self._vacuum_entity_id})
-            self.async_write_ha_state()
+    _attr_options = ["0", "90", "180", "270"]
 
 
-class RoborockQ10MapMirrorHorizontalSelect(SelectEntity):
-    async def async_added_to_hass(self):
-        await super().async_added_to_hass()
-
-        from homeassistant.helpers import entity_registry as er
-
-        registry = er.async_get(self.hass)
-        vacuum_entry = registry.async_get(self._vacuum_entity_id)
-
-        if vacuum_entry and vacuum_entry.device_id:
-            registry.async_update_entity(
-                self.entity_id,
-                device_id=vacuum_entry.device_id,
-            )
-
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_has_entity_name = True
+class RoborockQ10MapMirrorHorizontalSelect(OrientationSelect):
+    index = 1
     _attr_translation_key = "map_mirror_horizontal"
     _attr_icon = "mdi:flip-horizontal"
-
-    @property
-    def options(self):
-        return ["off", "on"]
-
-    def __init__(self, hass, vacuum_entity_id, config_entry_id):
-        self.hass = hass
-        self._vacuum_entity_id = vacuum_entity_id
-        self._config_entry_id = config_entry_id
-        self._attr_unique_id = f"{vacuum_entity_id}_map_mirror_horizontal"
-
-    @property
-    def current_option(self):
-        entry = self.hass.config_entries.async_get_entry(self._config_entry_id)
-        return "on" if entry and entry.options.get("map_mirror_horizontal", False) else "off"
-
-    async def async_select_option(self, option):
-        entry = self.hass.config_entries.async_get_entry(self._config_entry_id)
-        if entry:
-            self.hass.config_entries.async_update_entry(entry, options={**entry.options, "map_mirror_horizontal": option == "on"})
-            self.hass.bus.async_fire(EVENT_MAP_UPDATED, {"entity_id": self._vacuum_entity_id})
-            self.async_write_ha_state()
+    _attr_options = ["off", "on"]
 
 
-class RoborockQ10MapMirrorVerticalSelect(SelectEntity):
-    async def async_added_to_hass(self):
-        await super().async_added_to_hass()
-
-        from homeassistant.helpers import entity_registry as er
-
-        registry = er.async_get(self.hass)
-        vacuum_entry = registry.async_get(self._vacuum_entity_id)
-
-        if vacuum_entry and vacuum_entry.device_id:
-            registry.async_update_entity(
-                self.entity_id,
-                device_id=vacuum_entry.device_id,
-            )
-
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_has_entity_name = True
+class RoborockQ10MapMirrorVerticalSelect(OrientationSelect):
+    index = 2
     _attr_translation_key = "map_mirror_vertical"
     _attr_icon = "mdi:flip-vertical"
-
-    @property
-    def options(self):
-        return ["off", "on"]
-
-    def __init__(self, hass, vacuum_entity_id, config_entry_id):
-        self.hass = hass
-        self._vacuum_entity_id = vacuum_entity_id
-        self._config_entry_id = config_entry_id
-        self._attr_unique_id = f"{vacuum_entity_id}_map_mirror_vertical"
-
-    @property
-    def current_option(self):
-        entry = self.hass.config_entries.async_get_entry(self._config_entry_id)
-        return "on" if entry and entry.options.get("map_mirror_vertical", False) else "off"
-
-    async def async_select_option(self, option):
-        entry = self.hass.config_entries.async_get_entry(self._config_entry_id)
-        if entry:
-            self.hass.config_entries.async_update_entry(entry, options={**entry.options, "map_mirror_vertical": option == "on"})
-            self.hass.bus.async_fire(EVENT_MAP_UPDATED, {"entity_id": self._vacuum_entity_id})
-            self.async_write_ha_state()
+    _attr_options = ["off", "on"]

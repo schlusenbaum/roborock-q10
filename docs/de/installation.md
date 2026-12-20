@@ -1,5 +1,7 @@
 # Installation
 
+Sichere vor dem Update den Komponentenordner und behalte den Konfigurationseintrag. Zum Zurücksetzen den gesicherten Ordner wiederherstellen und Home Assistant neu starten. Ohne passendes HACS-Release installiere den Branch manuell.
+
 ## Voraussetzungen
 
 Vor der Installation der Q10-Erweiterung muss die offizielle Home-Assistant-Roborock-Integration installiert und eingerichtet sein.

@@ -13,16 +13,12 @@ Beispiel:
 ```yaml
 rooms:
   - id: 1
-    name: Corridor
+    name: Library
   - id: 3
-    name: Kitchen
+    name: Studio
   - id: 4
     name: Entrance Hall
 ```
-
-### Kartenübersicht
-
-Zeigt die Anzahl der bekannten Karten. Die Attribute enthalten unter anderem Karten-ID, Kartengröße, Anzahl der Räume und Raumnamen.
 
 ### Ausgewählte Räume
 
@@ -32,7 +28,7 @@ Zeigt die aktuell für die Reinigung ausgewählten Räume. Die Raumliste steht z
 
 ### Reinigungsraum
 
-Die verfügbaren Optionen werden aus den aktuell bekannten Räumen der Q10-Karte erzeugt. `Alle` löscht die aktuelle Auswahl.
+Die verfügbaren Optionen werden aus den aktuell bekannten Räumen der Q10-Karte erzeugt. `Alle` wählt ausdrücklich alle Räume der aktuellen Karte aus.
 
 ### Saugleistung
 

@@ -2,15 +2,14 @@
   "domain": "roborock_q10",
   "name": "Roborock Q10",
   "codeowners": [
-    "@schlusenbaum"
+    "@v1rusnl"
   ],
   "config_flow": true,
   "dependencies": [
     "roborock"
   ],
-  "documentation": "https://github.com/schlusenbaum/roborock-q10",
+  "documentation": "https://github.com/v1rusnl/roborock-q10",
   "iot_class": "cloud_push",
-  "issue_tracker": "https://github.com/schlusenbaum/roborock-q10/issues",
   "requirements": [],
-  "version": "1.0.15"
+  "version": "1.0.16.dev5"
 }

@@ -5,11 +5,10 @@ import logging
 _LOGGER = logging.getLogger(__name__)
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.components.vacuum import DATA_COMPONENT
 from homeassistant.core import callback
 
-from . import DOMAIN, EVENT_MAP_UPDATED
-from .map_helpers import room_list
+from . import DOMAIN
+from .runtime import runtime
 
 async def async_setup_entry(hass, entry, async_add_entities):
     """Set up the Q10 map catalog sensor."""
@@ -20,11 +19,13 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     async_add_entities([
         RoborockQ10RoomsSensor(hass, entity_id),
+        ActiveMapSensor(hass, entity_id),
         RoborockQ10SelectedRoomsSensor(hass, entity_id),
     ])
 
 
 class RoborockQ10RoomsSensor(SensorEntity):
+    _attr_should_poll = False
     _attr_has_entity_name = True
     _attr_icon = "mdi:floor-plan"
 
@@ -42,7 +43,9 @@ class RoborockQ10RoomsSensor(SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        return {"rooms": self._rooms()}
+        device = runtime(self.hass, self._vacuum_entity_id)
+        info = device.room_info(device.frame.map_id) if device.frame else {"room_commands_allowed": False}
+        return {"rooms": self._rooms(), **info}
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
@@ -60,7 +63,7 @@ class RoborockQ10RoomsSensor(SensorEntity):
 
         self.async_on_remove(
             self.hass.bus.async_listen(
-                EVENT_MAP_UPDATED,
+                DOMAIN + "_rooms_updated",
                 self._handle_map_updated,
             )
         )
@@ -76,16 +79,13 @@ class RoborockQ10RoomsSensor(SensorEntity):
             self.async_write_ha_state()
 
     def _rooms(self):
-        """Rooms of the current map: live from the robot, else last known."""
-        component = self.hass.data.get(DATA_COMPONENT)
-        vacuum = component.get_entity(self._vacuum_entity_id) if component else None
-        api = getattr(getattr(vacuum, "coordinator", None), "api", None)
-        return room_list(self.hass, self._vacuum_entity_id, api)
+        return runtime(self.hass, self._vacuum_entity_id).rooms
 
 
 class RoborockQ10SelectedRoomsSensor(SensorEntity):
     """Show selected Q10 cleaning rooms."""
 
+    _attr_should_poll = False
     _attr_has_entity_name = True
     _attr_icon = "mdi:format-list-checks"
 
@@ -100,7 +100,7 @@ class RoborockQ10SelectedRoomsSensor(SensorEntity):
 
     @property
     def native_value(self):
-        return ", ".join(self._rooms())
+        return ", ".join(self._rooms())[:255]
 
     @property
     def extra_state_attributes(self):
@@ -109,16 +109,7 @@ class RoborockQ10SelectedRoomsSensor(SensorEntity):
         }
 
     def _rooms(self):
-        rooms = (
-            self.hass.data.get(DOMAIN, {})
-            .get("selected_rooms", {})
-            .get(self._vacuum_entity_id, [])
-        )
-
-        if isinstance(rooms, str):
-            return [rooms]
-
-        return list(rooms)
+        return runtime(self.hass, self._vacuum_entity_id).selected
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
@@ -145,3 +136,24 @@ class RoborockQ10SelectedRoomsSensor(SensorEntity):
     def _handle_update(self, event):
         if event.data.get("entity_id") == self._vacuum_entity_id:
             self.async_write_ha_state()
+
+
+class ActiveMapSensor(RoborockQ10RoomsSensor):
+    """Report only a confirmed live map ID."""
+
+    def __init__(self, hass, vacuum_entity_id):
+        super().__init__(hass, vacuum_entity_id)
+        self._attr_translation_key = "active_map_id"
+        self._attr_unique_id = f"{vacuum_entity_id}_active_map_id"
+        self.entity_id = f"sensor.{vacuum_entity_id.split('.', 1)[1]}_active_map_id"
+
+    @property
+    def native_value(self):
+        device = runtime(self.hass, self._vacuum_entity_id)
+        return device.frame.map_id if device.source == "live" else None
+
+    @property
+    def extra_state_attributes(self):
+        device = runtime(self.hass, self._vacuum_entity_id)
+        info = device.room_info(device.frame.map_id) if device.frame else {"room_commands_allowed": False}
+        return {"source": device.source, "map_count": len(device.floors), **info}

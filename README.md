@@ -1,12 +1,8 @@
-# Roborock Q10
+# Roborock Q10 for Home Assistant
 
-[![Release](https://img.shields.io/github/v/release/schlusenbaum/roborock-q10?sort=semver)](https://github.com/schlusenbaum/roborock-q10/releases)
-[![Downloads](https://img.shields.io/github/downloads/schlusenbaum/roborock-q10/total?label=Downloads)](https://github.com/schlusenbaum/roborock-q10/releases)
-[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
-[![HACS validation](https://github.com/schlusenbaum/roborock-q10/actions/workflows/hacs.yml/badge.svg)](https://github.com/schlusenbaum/roborock-q10/actions/workflows/hacs.yml)
-[![Hassfest](https://github.com/schlusenbaum/roborock-q10/actions/workflows/hassfest.yml/badge.svg)](https://github.com/schlusenbaum/roborock-q10/actions/workflows/hassfest.yml)
+[Deutsch](docs/de/README.md) · [Installation](docs/installation.md) · [Room profiles](docs/rooms-and-maps.md) · [Changelog](CHANGELOG.md)
 
-Home Assistant custom integration for Roborock Q10 devices.
+Development fork of [schlusenbaum/roborock-q10](https://github.com/schlusenbaum/roborock-q10) for Q10 vacuums using the B01 protocol. The current build is a prerelease. Back up your existing component before testing.
 
 This integration extends Home Assistant's official Roborock integration with Q10-specific functionality for maps, rooms, cleaning controls, and map orientation.
 
@@ -16,7 +12,8 @@ This integration extends Home Assistant's official Roborock integration with Q10
 
 - Read rooms directly from the Q10 map
 - Provide room IDs and room names
-- Catalog known Q10 maps
+- Keep separate images for up to four known maps per vacuum
+- Confirm per-map room profiles and distinguish displayed rooms from live command targets
 - Display the Q10 map as a Home Assistant image entity
 - Configure map rotation (0°, 90°, 180°, 270°)
 - Configure horizontal and vertical map mirroring
@@ -40,26 +37,26 @@ This integration extends Home Assistant's official Roborock integration with Q10
 
 ### English
 
-- **[Installation](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/installation.md)**
-- **[Configuration](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/configuration.md)**
-- **[Entities](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/entities.md)**
-- **[Rooms and Maps](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/rooms-and-maps.md)**
-- **[Services](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/services.md)**
-- **[Automations](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/automations.md)**
-- **[Troubleshooting](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/troubleshooting.md)**
-- **[Development](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/development.md)**
+- **[Installation](docs/installation.md)**
+- **[Configuration](docs/configuration.md)**
+- **[Entities](docs/entities.md)**
+- **[Rooms and Maps](docs/rooms-and-maps.md)**
+- **[Services](docs/services.md)**
+- **[Automations](docs/automations.md)**
+- **[Troubleshooting](docs/troubleshooting.md)**
+- **[Development](docs/development.md)**
 
 ### Deutsch
 
-- **[Deutsche Dokumentation](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/README.md)**
-- **[Installation](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/installation.md)**
-- **[Konfiguration](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/configuration.md)**
-- **[Entities](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/entities.md)**
-- **[Räume und Karten](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/rooms-and-maps.md)**
-- **[Services](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/services.md)**
-- **[Automationen](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/automations.md)**
-- **[Fehlerbehebung](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/troubleshooting.md)**
-- **[Entwicklung](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/development.md)**
+- **[Deutsche Dokumentation](docs/de/README.md)**
+- **[Installation](docs/de/installation.md)**
+- **[Konfiguration](docs/de/configuration.md)**
+- **[Entities](docs/de/entities.md)**
+- **[Räume und Karten](docs/de/rooms-and-maps.md)**
+- **[Services](docs/de/services.md)**
+- **[Automationen](docs/de/automations.md)**
+- **[Fehlerbehebung](docs/de/troubleshooting.md)**
+- **[Entwicklung](docs/de/development.md)**
 
 ## Technical Overview
 
@@ -67,12 +64,14 @@ The integration builds on the vacuum entity provided by Home Assistant's officia
 
 It adds Q10-specific functionality without replacing or duplicating the existing Roborock integration.
 
-Map orientation is configurable per installation because the correct orientation may differ between Q10 variants or individual installations.
+Map orientation is configurable per map because the correct orientation may differ between Q10 variants or individual installations.
 
 The integration currently provides independent controls for rotation, horizontal mirroring, and vertical mirroring. These settings are applied directly to the generated map image.
 
-## Support
+## Before cleaning
 
-If you like this integration, I'd be happy about a coffee:
+A stored map can be displayed while cleaning is blocked. Check `room_commands_allowed` and the physical location of the vacuum. Pass the expected `map_id` for floor-specific actions. Empty selections are rejected. Use `all_rooms: true` alone for an explicit full room selection.
 
-[![Buy me a coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=schlusenbaum&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://www.buymeacoffee.com/schlusenbaum)
+## License
+
+[MIT](LICENSE). Original project by [schlusenbaum](https://github.com/schlusenbaum/roborock-q10).

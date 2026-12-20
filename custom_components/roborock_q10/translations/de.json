@@ -7,6 +7,9 @@
       },
       "selected_rooms": {
         "name": "Ausgewählte Räume"
+      },
+      "active_map_id": {
+        "name": "Aktive Karten-ID"
       }
     },
     "select": {
@@ -58,7 +61,8 @@
           "vac_and_mop": "Saugen & Wischen",
           "vacuum": "Nur Saugen",
           "mop": "Nur Wischen",
-          "vacuum_then_mop": "Erst saugen, dann wischen"
+          "vacuum_then_mop": "Erst saugen, dann wischen",
+          "customized": "Individuell"
         }
       }
     },
@@ -78,6 +82,9 @@
     "image": {
       "mirrored_map": {
         "name": "Karte (ausgerichtet)"
+      },
+      "floor_map": {
+        "name": "Karte {map_id}"
       }
     }
   }

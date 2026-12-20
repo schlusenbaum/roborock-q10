@@ -1,42 +1,25 @@
 # Räume und Karten
 
-Die Q10-Integration liest die Raumdaten aus den vom Roboter gelieferten Kartendaten.
+Pro Roboter werden bis zu vier Karten gespeichert. Das aktuelle Bild folgt der aktiven Karte. Feste Bilder können einen alten Stand zeigen. Prüfe mit `roborock_q10.get_rooms` die Felder `active_map_id`, `source` und `room_commands_allowed`. Unter `maps` stehen die angezeigten Räume in `rooms` und die gemeldeten in `reported_rooms`.
 
-## Raumdaten
+## Raumprofil einrichten
 
-Für erkannte Räume stehen unter anderem Raum-ID, Raumname und der für die Kartenauswertung benötigte Pixelwert zur Verfügung.
+Vergleiche jede Raum-ID mit der App. Trage als Administrator die vollständige Liste ein. Das folgende Beispiel ist fiktiv.
 
-Die Raumdaten werden für die Home-Assistant-Entities und für die Raumreinigung verwendet.
+```yaml
+action: roborock_q10.set_room_profile
+data:
+  entity_id: vacuum.your_q10
+  operation: set
+  map_id: "101"
+  map_name: Example
+  rooms:
+    - {id: 11, name: Studio}
+    - {id: 12, name: Gallery}
+```
 
-## Kartenkatalog
-
-Die Integration führt pro Vacuum-Entity einen Katalog der empfangenen Karten.
-
-Für jede bekannte Karte werden unter anderem gespeichert:
-
-- Karten-ID
-- Breite
-- Höhe
-- Raumliste
-- Raum-ID
-- Raumname
-
-Die Entity **Kartenübersicht** stellt diese Informationen in Home Assistant dar.
-
-## Kartenaktualisierung
-
-Eine Karte kann über den Button **Karte aktualisieren** erneut angefordert werden.
-
-Alternativ kann die automatische Kartenaktualisierung aktiviert werden. In diesem Fall wird alle 15 Minuten eine Aktualisierung angefordert.
-
-## Räume aktualisieren
-
-Der Service `roborock_q10.get_rooms` stellt sicher, dass Raumdaten vorhanden sind. Falls noch keine Räume verfügbar sind, wird eine Aktualisierung der Karte angefordert und anschließend auf die Raumdaten gewartet.
+Mit `operation: remove` und der Karten-ID entfernst du ein Profil. Die optionale lokale Datei `room_references.json` bleibt privat. Nutze `confirm_references` erst nach Prüfung aller Zuordnungen.
 
 ## Raumreinigung
 
-Für die Reinigung können Räume anhand ihres Namens oder ihrer ID angegeben werden.
-
-Bei der Verwendung von Raumnamen werden diese anhand der aktuell bekannten Q10-Raumdaten in die zugehörigen Raum-IDs übersetzt.
-
-Unbekannte Räume werden abgewiesen.
+Gib bei festen Karten für `select_rooms` und `clean_rooms` immer die passende `map_id` mit. Die ID wechselt keine Etage. Ein Profil allein gibt keine Reinigung frei. Bei identischen Raumlisten auf mehreren Karten muss die Live-Meldung eindeutig zu den bestätigten Profilen passen. Prüfe bei Konflikten `room_status` und `room_conflict_map_ids` mit `roborock_q10.diagnose` im Modus `map`. Kontrolliere den Standort des Roboters vor dem Start selbst. Ohne Raumangabe nutzt `clean_rooms` die Auswahl. Alle Räume erfordern die ausdrückliche Option `all_rooms: true`.

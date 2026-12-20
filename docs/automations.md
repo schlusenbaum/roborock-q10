@@ -7,18 +7,17 @@ The Q10 integration can be used in Home Assistant automations through its entiti
 Example:
 
 ```yaml
-alias: Clean kitchen and living room
+alias: Clean studio and gallery
 sequence:
   - service: roborock_q10.select_rooms
-    target:
-      entity_id: vacuum.your_q10
     data:
+      entity_id: vacuum.your_q10
       room_names:
-        - Kitchen
-        - Living Room
+        - Studio
+        - Gallery
 
   - service: roborock_q10.clean_rooms
-    target:
+    data:
       entity_id: vacuum.your_q10
 ```
 
@@ -27,14 +26,13 @@ sequence:
 Room names can also be supplied directly:
 
 ```yaml
-alias: Clean kitchen
+alias: Clean studio
 sequence:
   - service: roborock_q10.clean_rooms
-    target:
-      entity_id: vacuum.your_q10
     data:
+      entity_id: vacuum.your_q10
       room_names:
-        - Kitchen
+        - Studio
 ```
 
 ## Use Room IDs
@@ -43,9 +41,8 @@ If stable room IDs are known, they can be used directly:
 
 ```yaml
 service: roborock_q10.clean_rooms
-target:
-  entity_id: vacuum.your_q10
 data:
+  entity_id: vacuum.your_q10
   room_ids:
     - 16
 ```

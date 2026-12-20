@@ -1,6 +1,6 @@
-# Roborock Q10
+# Roborock Q10 für Home Assistant
 
-Home-Assistant-Custom-Integration für Roborock-Q10-Geräte.
+Entwicklungsversion auf Basis von [schlusenbaum/roborock-q10](https://github.com/schlusenbaum/roborock-q10). Vor dem Test die vorhandene Komponente sichern.
 
 Die Integration erweitert die offizielle Home-Assistant-Roborock-Integration um Q10-spezifische Funktionen für Karten, Räume, Reinigung und Kartenausrichtung.
 
@@ -10,7 +10,8 @@ Die Integration erweitert die offizielle Home-Assistant-Roborock-Integration um 
 
 - Räume direkt aus der Q10-Karte auslesen
 - Raum-IDs und Raumnamen bereitstellen
-- bekannte Q10-Karten katalogisieren
+- Bilder für bis zu vier Karten je Roboter speichern
+- Raumprofile je Karte bestätigen und getrennt von den Live-Daten anzeigen
 - die Q10-Karte als Home-Assistant-Bild-Entity bereitstellen
 - Kartendrehung auf 0°, 90°, 180° oder 270° einstellen
 - Karte horizontal spiegeln
@@ -35,41 +36,23 @@ Die Integration erweitert die offizielle Home-Assistant-Roborock-Integration um 
 
 ### Deutsch
 
-- **[Installation](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/installation.md)**
-- **[Konfiguration](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/configuration.md)**
-- **[Entities](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/entities.md)**
-- **[Räume und Karten](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/rooms-and-maps.md)**
-- **[Services](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/services.md)**
-- **[Automationen](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/automations.md)**
-- **[Fehlerbehebung](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/troubleshooting.md)**
-- **[Entwicklung](https://github.com/schlusenbaum/roborock-q10/blob/main/docs/de/development.md)**
+- **[Installation](installation.md)**
+- **[Konfiguration](configuration.md)**
+- **[Entities](entities.md)**
+- **[Räume und Karten](rooms-and-maps.md)**
+- **[Services](services.md)**
+- **[Automationen](automations.md)**
+- **[Fehlerbehebung](troubleshooting.md)**
+- **[Entwicklung](development.md)**
 
 ### English
 
-**[English documentation](https://github.com/schlusenbaum/roborock-q10/blob/main/README.md)**
+**[English documentation](../../README.md)**
 
-## Technischer Überblick
+## Vor der Reinigung
 
-Die Q10-Integration greift auf die bestehende Vacuum-Entity, deren Coordinator und API der offiziellen Roborock-Integration zu. Sie baut keine zweite Roborock-Verbindung und kein zweites physisches Gerät auf.
+Eine sichtbare Karte kann aus dem Cache stammen. Prüfe `room_commands_allowed` und die tatsächliche Etage des Roboters. Bei festen Etagenkarten die erwartete `map_id` mitgeben. Eine leere Auswahl wird abgelehnt. Alle Räume lassen sich ausdrücklich mit `all_rooms: true` auswählen.
 
-Roborock Q10
-    |
-    v
-offizielle Roborock-Integration
-    |
-    v
-Vacuum-Entity / Coordinator / API
-    |
-    v
-Roborock Q10 Custom Integration
-    +-- Karten
-    +-- Kartenausrichtung
-    +-- Räume
-    +-- Reinigung
-    +-- Q10-Einstellungen
-    +-- Diagnose
+## Lizenz
 
-Die Kartenausrichtung kann für jede Installation individuell angepasst werden, da sich die erforderliche Ausrichtung je nach Q10-Variante oder Installation unterscheiden kann.
-Dafür stehen unabhängige Einstellungen für Drehung, horizontales Spiegeln und vertikales Spiegeln zur Verfügung. Die Einstellungen werden direkt auf die erzeugte Kartenansicht angewendet.
-Lizenz
-MIT
+[MIT](../../LICENSE).

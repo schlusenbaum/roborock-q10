@@ -10,6 +10,7 @@ class RoborockQ10ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input=None):
         if user_input is not None:
+            self._async_abort_entries_match({"entity_id": user_input["entity_id"]})
             return self.async_create_entry(title=user_input["entity_id"], data=user_input)
 
         component = self.hass.data.get(DATA_COMPONENT)

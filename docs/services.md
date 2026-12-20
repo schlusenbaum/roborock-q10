@@ -14,7 +14,7 @@ Required data:
 entity_id: vacuum.your_q10
 ```
 
-The service registers the required map listener and refreshes the Roborock API if room information is not yet available.
+Reads the local snapshot. See [live map requirements](rooms-and-maps.md).
 
 ## Select Rooms
 
@@ -27,8 +27,8 @@ Example:
 ```yaml
 entity_id: vacuum.your_q10
 room_names:
-  - Kitchen
-  - Living Room
+  - Studio
+  - Gallery
 ```
 
 The selected room names are validated against the rooms known by the integration.
@@ -53,8 +53,8 @@ Or by name:
 ```yaml
 entity_id: vacuum.your_q10
 room_names:
-  - Kitchen
-  - Living Room
+  - Studio
+  - Gallery
 ```
 
 If no room IDs or names are supplied, the integration uses the previously selected rooms.
@@ -73,3 +73,7 @@ mode: map
 ```
 
 Diagnostic modes are intended primarily for development and troubleshooting.
+
+## `roborock_q10.set_room_profile`
+
+[Manage profiles and check room commands](rooms-and-maps.md)

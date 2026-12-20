@@ -9,7 +9,7 @@ from homeassistant.const import STATE_ON
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .map_helpers import request_map
+from .runtime import runtime
 
 _LOGGER = logging.getLogger(__name__)
 _REFRESH_INTERVAL = timedelta(minutes=15)
@@ -36,6 +36,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class RoborockQ10PeriodicRefreshSwitch(RestoreEntity, SwitchEntity):
     """Enable periodic Q10 map refreshes."""
 
+    _attr_should_poll = False
     _attr_has_entity_name = True
     _attr_translation_key = "periodic_map_refresh"
     # A docked robot ignores map requests since python-roborock 7.12, so this
@@ -123,16 +124,6 @@ class RoborockQ10PeriodicRefreshSwitch(RestoreEntity, SwitchEntity):
             return
 
         try:
-            await request_map(entity.coordinator.api)
-        except Exception as err:
-            _LOGGER.warning(
-                "Q10 PERIODIC REFRESH FAILED: entity_id=%s error=%s",
-                self._vacuum_entity_id,
-                err,
-            )
-        else:
-            _LOGGER.debug(
-                "Q10 PERIODIC REFRESH: entity_id=%s",
-                self._vacuum_entity_id,
-            )
-
+            await runtime(self.hass, self._vacuum_entity_id).request()
+        except Exception:
+            _LOGGER.debug("Q10 periodic refresh failed for %s", self._vacuum_entity_id)

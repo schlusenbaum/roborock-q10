@@ -1,37 +1,25 @@
-# Rooms and Maps
+# Rooms and maps
 
-## Reading Rooms
+The integration keeps up to four maps per vacuum. The current image follows the active map. Fixed images can show older data. Check `active_map_id`, `source` and `room_commands_allowed` with `roborock_q10.get_rooms`. Each entry in `maps` distinguishes displayed `rooms` from `reported_rooms`.
 
-The integration reads room information from the map data provided by the existing Roborock vacuum entity.
+## Set a room profile
 
-Each room can contain information such as:
+Verify every room ID against the app. As an administrator, enter the complete list. The example uses fictional data.
 
-- room ID
-- room name
-- original room name
-- map-related pixel information
+```yaml
+action: roborock_q10.set_room_profile
+data:
+  entity_id: vacuum.your_q10
+  operation: set
+  map_id: "101"
+  map_name: Example
+  rooms:
+    - {id: 11, name: Studio}
+    - {id: 12, name: Gallery}
+```
 
-## Known Maps
+Use `operation: remove` with the map ID to remove a profile. Keep the optional local file `room_references.json` private. Use `confirm_references` only after verifying every mapping.
 
-The integration maintains a catalog of maps received from the Roborock API.
+## Room cleaning
 
-For each map, information such as the following can be stored:
-
-- map ID
-- width
-- height
-- rooms belonging to the map
-
-## Map Update Events
-
-When new map data is received, the integration fires a map update event.
-
-This allows other components, dashboards, or custom cards to react to updated room and map information.
-
-## Selected Rooms
-
-Rooms can be selected by name.
-
-The integration validates the requested room names against the rooms known from the current map.
-
-The selected rooms can then be cleaned through the room cleaning service.
+Pass the corresponding `map_id` to `select_rooms` and `clean_rooms` on fixed cards. This guard does not switch floors. A profile alone cannot enable cleaning. If several maps report identical lists, the live report must uniquely match the confirmed profiles. Check `room_status` and `room_conflict_map_ids` using `roborock_q10.diagnose` in `map` mode. Check the physical location yourself before starting. Without rooms, `clean_rooms` uses the selection. To request all rooms explicitly, use `all_rooms: true`.

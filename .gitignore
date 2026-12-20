@@ -1,1 +1,22 @@
 .DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+.env.*
+!.env.example
+
+# Local builds, exports and installation-specific configuration
+/dist/
+*.zip
+*.bundle
+/Projektauftrag*.md
+/BERICHT.md
+room_references.json
+*-profiles.json
+*.private.json
+*.private.yaml
+.storage/
+secrets.yaml
+*.log

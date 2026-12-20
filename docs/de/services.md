@@ -10,7 +10,7 @@ data:
   entity_id: vacuum.roborock_q10
 ```
 
-Wenn noch keine Raumdaten vorhanden sind, fordert die Integration zunächst eine aktuelle Karte an.
+Liest den lokalen Stand. Siehe [Voraussetzungen für die Raumwahl](rooms-and-maps.md).
 
 ## `roborock_q10.select_rooms`
 
@@ -71,3 +71,7 @@ Der aktuell vorgesehene Diagnosemodus ist `map`.
 ## WebSocket
 
 Zusätzlich stellt die Integration Q10-spezifische WebSocket-Kommandos bereit, insbesondere zum Abrufen der Raumdaten und von Diagnoseinformationen. Diese Schnittstelle ist vor allem für Custom Cards und andere Frontends interessant.
+
+## `roborock_q10.set_room_profile`
+
+[Raumprofile verwalten und Freigabe prüfen](rooms-and-maps.md)

@@ -1,5 +1,7 @@
 # Installation
 
+Back up the component folder before updating and keep the configuration entry. To roll back, restore the folder and restart Home Assistant. Install the branch manually until a matching HACS release is available.
+
 ## Prerequisites
 
 Before installing this integration, the official Home Assistant Roborock integration must already be configured and working with your Roborock Q10.

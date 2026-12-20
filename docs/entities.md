@@ -28,7 +28,7 @@ The selected rooms are stored temporarily by Home Assistant and can be used by t
 
 ## Map Information
 
-The integration maintains information about known maps and the rooms contained in those maps.
+The integration maintains information about the last map and its rooms.
 
 This information is used internally and can also be retrieved through the WebSocket API.
 

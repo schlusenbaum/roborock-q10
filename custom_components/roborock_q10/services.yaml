@@ -30,3 +30,94 @@ get_rooms:
       selector:
         entity:
           domain: vacuum
+
+select_rooms:
+  name: Räume auswählen
+  description: Nur auf der aktiven Live-Karte. Doppelte Namen erfordern IDs.
+  fields:
+    entity_id:
+      required: true
+      name: Roboter
+      selector:
+        entity:
+          domain: vacuum
+    room_ids:
+      name: Raum-IDs
+      example: "[2, 3]"
+      selector:
+        object:
+    room_names:
+      name: Raumnamen
+      example: '["Studio"]'
+      selector:
+        object:
+    all_rooms:
+      name: Alle Räume ausdrücklich auswählen
+      selector:
+        boolean:
+    map_id:
+      name: Erwartete Karten-ID
+      selector:
+        text:
+
+clean_rooms:
+  name: Räume reinigen
+  description: Nur auf der aktiven Live-Karte. Doppelte Namen erfordern IDs.
+  fields:
+    entity_id:
+      required: true
+      name: Roboter
+      selector:
+        entity:
+          domain: vacuum
+    room_ids:
+      name: Raum-IDs
+      example: "[2, 3]"
+      selector:
+        object:
+    room_names:
+      name: Raumnamen
+      example: '["Studio"]'
+      selector:
+        object:
+    all_rooms:
+      name: Alle Räume ausdrücklich auswählen
+      selector:
+        boolean:
+    map_id:
+      name: Erwartete Karten-ID
+      selector:
+        text:
+
+set_room_profile:
+  name: Raumzuordnung verwalten
+  description: Speichert die Zuordnung für die Anzeige. Nur für Administratoren. Sendet keine Roboterbefehle.
+  fields:
+    entity_id:
+      name: Roboter
+      required: true
+      selector:
+        entity:
+          domain: vacuum
+    operation:
+      name: Vorgang
+      required: true
+      selector:
+        select:
+          options:
+            - confirm_references
+            - set
+            - remove
+    map_id:
+      name: Karten-ID für set oder remove
+      selector:
+        text:
+    map_name:
+      name: Etagenname für set
+      selector:
+        text:
+    rooms:
+      name: Vollständige Liste für set
+      example: '[{"id": 2, "name": "Studio"}]'
+      selector:
+        object:

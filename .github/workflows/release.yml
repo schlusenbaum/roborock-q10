@@ -24,12 +24,10 @@ jobs:
             custom_components/roborock_q10/manifest.json > manifest.tmp
           mv manifest.tmp custom_components/roborock_q10/manifest.json
 
-      - name: Build ZIP
-        run: |
-          cd custom_components/roborock_q10
-          zip -r "$GITHUB_WORKSPACE/roborock_q10.zip" . -x '__pycache__/*' '*.pyc'
+      - name: Build public archives
+        run: python3 package_local.py
 
-      - name: Attach ZIP to the release
+      - name: Attach ZIPs to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" roborock_q10.zip --clobber
+        run: gh release upload "$GITHUB_REF_NAME" dist/roborock_q10.zip dist/roborock-q10-manual.zip --clobber
